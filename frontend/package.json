@@ -2,6 +2,9 @@
   "name": "dove",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "^22.20.0 || ^24.12.0 || >=25.0.0"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
