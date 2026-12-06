@@ -20,6 +20,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      - dependency-name: "postgres"
+        versions: ["19.x"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
