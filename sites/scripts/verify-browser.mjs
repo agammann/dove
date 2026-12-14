@@ -17,6 +17,43 @@ function pass(name){checks.push(name);console.log("PASS",name)}
 try{
  await page.goto(base+"/workspace");await page.getByRole("heading",{name:"Good work. Ready to wrap up."}).waitFor();
  assert.equal(new URL(page.url()).pathname,"/workspace/");assert.equal(await page.getByText("Sign out",{exact:true}).count(),0);pass("workspace opens without an account or authentication redirect");
+ for(const width of [1440,375]){
+  const job=await browser.newPage({viewport:{width,height:850}});
+  await job.goto(base+"/workspace/");
+  const click=name=>job.getByRole("button",{name,exact:true}).click();
+  const authorization=job.getByRole("checkbox",{name:/authorized.*required/});
+  await click("New work item");
+  assert.equal(await authorization.isChecked(),false);
+  assert.equal(await job.getByLabel("Work title").inputValue(),"");
+  await click("Cancel");
+  await click("Try a fictional sample job");
+  assert.equal(await job.getByLabel("Billing contact email").inputValue(),"contact@example.invalid");
+  assert.equal(await authorization.isChecked(),false);
+  await click("Create work item");
+  await job.getByRole("alert").filter({hasText:"Verify the billing contact"}).waitFor();
+  assert.equal(await authorization.getAttribute("aria-describedby"),"authorization-error");
+  assert(await job.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert(await authorization.evaluate(el=>el===document.activeElement));
+  await job.keyboard.press("Escape");
+  await job.keyboard.press("Space");
+  assert(await authorization.isChecked());
+  assert.equal(await job.getByRole("alert").count(),0);
+  await job.keyboard.press("Tab");
+  assert(await job.getByRole("button",{name:"Create work item"}).evaluate(el=>el===document.activeElement));
+  if(width===375)assert(await job.evaluate(()=>scrollY>0));
+  await job.keyboard.press("Enter");
+  await job.getByRole("heading",{name:"Fictional logo handoff"}).waitFor();
+  const upload=job.getByLabel("PDF or TXT");
+  await job.locator('input[type="file"]:focus').waitFor({timeout:5000});
+  assert(await upload.evaluate(el=>{
+   const rect=el.getBoundingClientRect();
+   return rect.top>=0&&rect.bottom<=innerHeight;
+  }));
+  await job.keyboard.press("Tab");
+  assert(await job.getByRole("button",{name:"Add document",exact:true}).evaluate(el=>el===document.activeElement));
+  await job.close();
+  pass("Verified job focuses visible document upload after keyboard creation at "+width+"px");
+ }
  await page.addScriptTag({content:bundled.outputFiles[0].text});
  const core=await page.evaluate(async()=>{
   const {localApi:api,readState,commit,readFile,extract}=window.doveTest,results=[];
