@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import { build } from "esbuild";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 
@@ -22,11 +22,26 @@ try{
   await job.goto(base+"/workspace/");
   const click=name=>job.getByRole("button",{name,exact:true}).click();
   const authorization=job.getByRole("checkbox",{name:/authorized.*required/});
+  const sample=job.getByRole("button",{name:"Try a fictional sample job",exact:true});
+  await sample.waitFor();
+  assert(await sample.evaluate(el=>el.matches(".d-primary")&&el===el.parentElement.firstElementChild));
+  assert.match(await job.locator("#sample-outcome").innerText(),/invoice PDF and package ZIP for approval/);
+  assert.equal(await sample.getAttribute("aria-describedby"),"sample-outcome");
+  await sample.focus();
+  await job.keyboard.press("Tab");
+  assert(await job.getByRole("button",{name:"New work item",exact:true}).evaluate(el=>el===document.activeElement));
   await click("New work item");
   assert.equal(await authorization.isChecked(),false);
   assert.equal(await job.getByLabel("Work title").inputValue(),"");
   await click("Cancel");
   await click("Try a fictional sample job");
+  for(const name of ["Agreement.txt","Acceptance.txt","Invoice.txt"]){
+   const pending=job.waitForEvent("download");
+   await job.getByRole("link",{name,exact:true}).click();
+   const file=await pending;
+   assert.equal(file.suggestedFilename(),name);
+   assert.deepEqual(await readFile(await file.path()),await readFile(resolve("examples",name)));
+  }
   assert.equal(await job.getByLabel("Billing contact email").inputValue(),"contact@example.invalid");
   assert.equal(await authorization.isChecked(),false);
   await click("Create work item");
