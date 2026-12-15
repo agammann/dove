@@ -1,4 +1,4 @@
-# Dove browser v1 — source release 2.0.0
+# Dove browser v1 — source release 2.0.1
 
 The v1 product is the browser workspace in `sites/`: readable PDF/TXT uploads, source-linked requirements, human review, request drafts and verified reply records, invoice/package downloads, exact version approval, and complete local backup restoration. Device analysis and visitor-funded OpenAI analysis are optional. Manual review and packaging work without either model. The landing page's native WebMCP tool changes an illustration only.
 
@@ -27,6 +27,6 @@ Local records and backups are not encrypted or authenticated by Dove. Browser da
 
 ## Verification and support
 
-[October 7 verification](verification/v1-2026-10-07.md) distinguishes ordinary browser checks, actual native WebMCP, real WebGPU and live hosted responses. These checks use fictional data. They do not establish general model accuracy, support on all devices or suitability for a particular accounting process.
+[December 15 browser checks](verification/browser-2.0.1-2026-12-15.md) cover the 2.0.1 candidate. The earlier [October 7 verification](verification/v1-2026-10-07.md) distinguishes ordinary browser checks, actual native WebMCP, real WebGPU and live hosted responses. These checks use fictional data. They do not establish general model accuracy, support on all devices or suitability for a particular accounting process.
 
 Report ordinary bugs through [GitHub issues](https://github.com/agammann/dove/issues). Include the release/browser version, fictional reproduction, expected and observed behavior. Do not attach customer records, backup ZIPs or API keys. See [security reporting](../SECURITY.md) for private concerns.

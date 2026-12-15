@@ -3,7 +3,7 @@ Dove browser dependency notices
 Original Dove source uses the separate root MIT license. Dependencies retain their own terms. The sections below preserve license/notice files and package metadata from the installed locked browser runtime dependencies. Optional packages not installed on this platform are not copied. Vendored source notices remain beside their source files.
 
 ========================================================================
-@babel/runtime 7.29.7
+@babel/runtime 8.1.4
 {
   "license": "MIT",
   "author": "The Babel Team (https://babel.dev/team)",
@@ -40,7 +40,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@base-ui/react 1.7.0
+@base-ui/react 1.9.0
 {
   "license": "MIT",
   "author": "MUI Team",
@@ -76,7 +76,7 @@ SOFTWARE.
 
 
 ========================================================================
-@base-ui/utils 0.3.2
+@base-ui/utils 0.5.0
 {
   "license": "MIT",
   "author": "MUI Team",
@@ -112,7 +112,7 @@ SOFTWARE.
 
 
 ========================================================================
-@cloudflare/workers-types 5.20261001.1
+@cloudflare/workers-types 5.20261201.1
 {
   "license": "MIT OR Apache-2.0",
   "author": "Cloudflare Workers DevProd Team <workers-devprod@cloudflare.com> (https://workers.cloudflare.com)",
@@ -286,7 +286,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-@hookform/resolvers 5.7.1
+@hookform/resolvers 7.0.19
 {
   "license": "MIT",
   "author": "bluebill1049 <bluebill1049@hotmail.com>",
@@ -3773,7 +3773,7 @@ SOFTWARE.
 
 
 ========================================================================
-@shadcn/react 0.3.0
+@shadcn/react 0.3.1
 {
   "license": "MIT",
   "author": {
@@ -4458,7 +4458,7 @@ SOFTWARE.
 
 
 ========================================================================
-@types/react 19.2.14
+@types/react 19.3.4
 {
   "license": "MIT",
   "contributors": [
@@ -4627,7 +4627,7 @@ SOFTWARE.
 
 
 ========================================================================
-@types/react-dom 19.2.3
+@types/react-dom 19.3.0
 {
   "license": "MIT",
   "contributors": [
@@ -5527,7 +5527,7 @@ SOFTWARE.
 
 
 ========================================================================
-drizzle-orm 0.45.2
+drizzle-orm 0.45.4
 {
   "license": "Apache-2.0",
   "author": "Drizzle Team",
@@ -5640,7 +5640,7 @@ SOFTWARE.
 
 
 ========================================================================
-fflate 0.8.3
+fflate 0.8.4
 {
   "license": "MIT",
   "author": "Arjun Barrett <arjunbarrett@gmail.com>",
@@ -6119,7 +6119,7 @@ SOFTWARE.
 
 
 ========================================================================
-react 19.3.0
+react 19.3.1
 {
   "license": "MIT",
   "repository": {
@@ -6154,7 +6154,7 @@ SOFTWARE.
 
 
 ========================================================================
-react-day-picker 10.0.1
+react-day-picker 10.0.3
 {
   "license": "MIT",
   "author": "Giampaolo Bellavite <io@gpbl.dev>",
@@ -6190,7 +6190,7 @@ SOFTWARE.
 
 
 ========================================================================
-react-dom 19.3.0
+react-dom 19.3.1
 {
   "license": "MIT",
   "repository": {
@@ -6225,7 +6225,7 @@ SOFTWARE.
 
 
 ========================================================================
-react-hook-form 7.85.0
+react-hook-form 7.92.0
 {
   "license": "MIT",
   "author": "Beier(Bill) Luo <bluebill1049@hotmail.com>",
@@ -6367,7 +6367,7 @@ react-remove-scroll-bar 2.3.8
 }
 
 ========================================================================
-react-resizable-panels 4.12.2
+react-resizable-panels 4.24.3
 {
   "license": "MIT",
   "author": "Brian Vaughn <brian.david.vaughn@gmail.com> (https://github.com/bvaughn/)",
@@ -6440,7 +6440,7 @@ SOFTWARE.
 
 
 ========================================================================
-recharts 3.8.0
+recharts 3.8.1
 {
   "license": "MIT",
   "author": {
@@ -6575,7 +6575,7 @@ SOFTWARE.
 
 
 ========================================================================
-reselect 5.2.0
+reselect 5.3.0
 {
   "license": "MIT",
   "repository": {
@@ -6893,12 +6893,12 @@ SOFTWARE.
 
 
 ========================================================================
-use-sync-external-store 1.6.0
+use-sync-external-store 1.7.0
 {
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/facebook/react.git",
+    "url": "https://github.com/react/react.git",
     "directory": "packages/use-sync-external-store"
   }
 }
@@ -6962,7 +6962,7 @@ victory-vendor 37.3.6
 }
 
 ========================================================================
-zod 3.25.76
+zod 4.6.7
 {
   "license": "MIT",
   "author": "Colin McDonnell <zod@colinhacks.com>",

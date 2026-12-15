@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1
+
+Start a fictional sample job with the billing details from the included agreement, or start with a blank form. Both paths require you to verify the billing contact. If you skip that step, Dove focuses the checkbox and explains what to do. After creation, the PDF or TXT upload receives focus and scrolls into view on narrow screens.
+
+Browser v1 keeps the existing saved-work and backup formats. This source release updates browser dependencies, including fflate 0.8.4 for ZIP handling and Vite 8.4.3 with Rolldown 1.4.0 for builds. The separate sample retains the fresh-only PostgreSQL 18 installation boundary introduced in 2.0.0.
+
 ## 2.0.0
 
 The complete source delivery now includes the guarded, fresh-only PostgreSQL 18 Python sample, Python 3.15 Docker runtime and existing TypeScript 7 frontend work. This is a breaking installation change from the PostgreSQL 17 sample in 1.0.0. Existing databases and matching object stores must be preserved under their previous checkout pending a separately reviewed migration; initialization is not a migration. The exact release commit now requires the existing synthetic PostgreSQL upgrade/rollback rehearsal as well as fresh-install and credential guards before publication.
