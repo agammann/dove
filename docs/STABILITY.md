@@ -27,6 +27,6 @@ Local records and backups are not encrypted or authenticated by Dove. Browser da
 
 ## Verification and support
 
-[December 15 browser checks](verification/browser-2.0.1-2026-12-15.md) cover the 2.0.1 candidate. The earlier [October 7 verification](verification/v1-2026-10-07.md) distinguishes ordinary browser checks, actual native WebMCP, real WebGPU and live hosted responses. These checks use fictional data. They do not establish general model accuracy, support on all devices or suitability for a particular accounting process.
+The [2.0.1 verification record](verification/browser-2.0.1-2026-12-15.md) covers the Linux build, independent Windows model checks and public Site walkthrough. The earlier [October 7 verification](verification/v1-2026-10-07.md) distinguishes ordinary browser checks, actual native WebMCP, real WebGPU and live hosted responses. These checks use fictional data. They do not establish general model accuracy, support on all devices or suitability for a particular accounting process.
 
 Report ordinary bugs through [GitHub issues](https://github.com/agammann/dove/issues). Include the release/browser version, fictional reproduction, expected and observed behavior. Do not attach customer records, backup ZIPs or API keys. See [security reporting](../SECURITY.md) for private concerns.

@@ -6,6 +6,8 @@ Start a fictional sample job with the billing details from the included agreemen
 
 Browser v1 keeps the existing saved-work and backup formats. This source release updates browser dependencies, including fflate 0.8.4 for ZIP handling and Vite 8.4.3 with Rolldown 1.4.0 for builds. The separate sample retains the fresh-only PostgreSQL 18 installation boundary introduced in 2.0.0.
 
+[Browser verification](https://github.com/agammann/dove/blob/v2.0.1/docs/verification/browser-2.0.1-2026-12-15.md) covered the public Site walkthrough, package downloads and recovery in a separate profile. In local tests with fictional documents, all 41 quotes from three hosted first responses matched their sources. Both device models missed the acceptance requirement. Check the originals for omissions and calculate payment dates manually before approval.
+
 ## 2.0.0
 
 The complete source delivery now includes the guarded, fresh-only PostgreSQL 18 Python sample, Python 3.15 Docker runtime and existing TypeScript 7 frontend work. This is a breaking installation change from the PostgreSQL 17 sample in 1.0.0. Existing databases and matching object stores must be preserved under their previous checkout pending a separately reviewed migration; initialization is not a migration. The exact release commit now requires the existing synthetic PostgreSQL upgrade/rollback rehearsal as well as fresh-install and credential guards before publication.
