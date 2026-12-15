@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import { build } from "esbuild";
+import { unzipSync } from "fflate";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
@@ -35,12 +36,21 @@ try{
   assert.equal(await job.getByLabel("Work title").inputValue(),"");
   await click("Cancel");
   await click("Try a fictional sample job");
-  for(const name of ["Agreement.txt","Acceptance.txt","Invoice.txt"]){
+  const names=["Agreement.txt","Acceptance.txt","Invoice.txt"];
+  const pendingZip=job.waitForEvent("download");
+  await click("Download all 3 samples (ZIP)");
+  const zip=await pendingZip;
+  assert.equal(zip.suggestedFilename(),"dove-sample-inputs.zip");
+  const entries=unzipSync(await readFile(await zip.path()));
+  assert.deepEqual(Object.keys(entries).sort(),[...names].sort());
+  for(const name of names){
    const pending=job.waitForEvent("download");
    await job.getByRole("link",{name,exact:true}).click();
    const file=await pending;
    assert.equal(file.suggestedFilename(),name);
-   assert.deepEqual(await readFile(await file.path()),await readFile(resolve("examples",name)));
+   const original=await readFile(resolve("examples",name));
+   assert.deepEqual(Buffer.from(entries[name]),original);
+   assert.deepEqual(await readFile(await file.path()),original);
   }
   assert.equal(await job.getByLabel("Billing contact email").inputValue(),"contact@example.invalid");
   assert.equal(await authorization.isChecked(),false);

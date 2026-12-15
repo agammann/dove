@@ -2,9 +2,10 @@
 import {useEffect,useState,useRef} from "react";
 import {ArrowLeft,ArrowRight,FileText,LoaderCircle,Plus} from "lucide-react";
 import type {Work,Requirement,Evidence,Workspace as Org} from "../../lib/dove-types";
-import agreement from "../../examples/Agreement.txt?url";
-import acceptance from "../../examples/Acceptance.txt?url";
-import invoice from "../../examples/Invoice.txt?url";
+import {strToU8,zipSync} from "fflate";
+import agreement from "../../examples/Agreement.txt?raw";
+import acceptance from "../../examples/Acceptance.txt?raw";
+import invoice from "../../examples/Invoice.txt?raw";
 import AnalysisOptions from "../../components/analysis-options";
 import {analyzeDocumentsBrowser} from "../../lib/browser-analysis.mjs";
 import {analyzeDocumentsHosted,HOSTED_CHARACTER_LIMIT} from "../../lib/hosted-analysis.mjs";
@@ -12,7 +13,7 @@ import {stopDownload} from "../../lib/browser-model.mjs";
 type Me={workspace:Org;user:{name:string;email:string};integrations:{ai:boolean;email:boolean;inbound:boolean}};
 type Brief=Pick<Work,"id"|"title"|"customer"|"status">;
 import {localApi as api} from "../../lib/dove-local";
-import {downloadFile} from "../../lib/dove-storage";
+import {download,downloadFile} from "../../lib/dove-storage";
 import {exportBackup,importBackup} from "../../lib/dove-backup";
 const fields=(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();return new FormData(e.currentTarget)};
 function EvidenceFields({work,initial}:{work:Work;initial?:Evidence}){
@@ -25,6 +26,13 @@ const sampleJob = {
  title:"Fictional logo handoff", customer:"Example Customer", contactName:"Example Contact",
  email:"contact@example.invalid", description:"Completed the logo and style guide."
 };
+
+const sampleFiles={"Agreement.txt":agreement,"Acceptance.txt":acceptance,"Invoice.txt":invoice};
+function downloadSampleZip(){
+ const files:Record<string,Uint8Array>={};
+ for(const [name,text] of Object.entries(sampleFiles))files[name]=strToU8(text);
+ download(zipSync(files,{level:0}),"dove-sample-inputs.zip","application/zip");
+}
 
 function ContactAuthorization(){
  const [invalid,setInvalid]=useState(false);
@@ -80,11 +88,12 @@ export default function Workspace(){
  {!!me.workspace.paused&&<p className="d-notice">Automation is paused. Add your billing details and resume it in Settings when you are ready to analyze documents.</p>}
  {create&&<section className="d-card"><h2>Start with the finished work</h2>
  {sample&&<>
-  <p>Download the fictional files now and add them in Documents after creating the job. For a generated invoice, enter fictional billing details in Settings.</p>
+  <p>Download the fictional files together or individually. If you download the ZIP, unzip it first. After creating the job, add the three TXT files in Documents. For a generated invoice, enter fictional billing details in Settings.</p>
   <div className="d-actions">
-   <a className="d-button" href={agreement} download="Agreement.txt">Agreement.txt</a>
-   <a className="d-button" href={acceptance} download="Acceptance.txt">Acceptance.txt</a>
-   <a className="d-button" href={invoice} download="Invoice.txt">Invoice.txt</a>
+   <button type="button" onClick={downloadSampleZip}>Download all 3 samples (ZIP)</button>
+   {Object.entries(sampleFiles).map(([name,text])=>
+    <a key={name} className="d-button" href={"data:text/plain;charset=utf-8,"+encodeURIComponent(text)} download={name}>{name}</a>
+   )}
   </div>
   <p>The sample agreement names Example Contact at contact@example.invalid as the authorized billing recipient. Review the details before checking the box.</p>
  </>}
