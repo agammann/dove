@@ -6,11 +6,21 @@ import type { StoredFile } from "./dove-storage";
 import type { Work, DocumentRecord, Packet } from "./dove-types";
 export const createInput=z.object({title:z.string().trim().min(1).max(200),customer:z.string().trim().min(1).max(200),contactName:z.string().trim().min(1).max(200),email:z.string().email().max(254),authorized:z.boolean(),currency:z.enum(["USD","EUR","GBP","CAD","AUD"]),description:z.string().trim().min(1).max(2000)}).strict();
 const packageInput=z.object({total:z.string(),issue:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),due:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),summary:z.string().trim().min(5).max(2000),evidence:requirementInput.shape.evidence.min(1),documents:z.array(z.string().uuid()).max(10),existingInvoice:z.string().uuid().optional(),confirmed:z.literal(true)}).strict();
+// Derive the label on reads too, including work saved with the old readiness label.
+function workStatus(w:Work){
+ const total=w.requirements.length;
+ if(!total)return w.status;
+ const open=w.requirements.filter(r=>r.status!=="satisfied"&&r.status!=="waived").length;
+ if(open)return `${open} of ${total} checklist ${total===1?"item":"items"} open`;
+ const latest=w.packages[0];
+ if(latest?.revision===w.revision)return latest.approved?"Latest package approved":"Latest package needs approval";
+ return `Checklist reviewed (${total}/${total})`;
+}
 async function handler(path: string, method: string, input?: unknown) {
  const p=path.split("/").filter(Boolean), state=await readState(), org=state.workspace;
  const user={email:"Local operator"}, additions:StoredFile[]=[];
  async function storeFile(_org:string,wid:string,id:string,name:string,mime:string,bytes:Uint8Array){additions.push({id,workId:wid,name,mime,bytes})}
- async function save(_org:string,w:Work,_v:number){void _v;const i=state.work.findIndex(x=>x.id===w.id);need(i>=0,"Work item not found.");state.work[i]=w;await commit(state,additions)}
+ async function save(_org:string,w:Work,_v:number){void _v;const i=state.work.findIndex(x=>x.id===w.id);need(i>=0,"Work item not found.");w.status=workStatus(w);state.work[i]=w;await commit(state,additions)}
  async function removeFile(_org:string,id:string){const i=additions.findIndex(f=>f.id===id);if(i>=0)additions.splice(i,1)}
  const response=(value:unknown,_status=200)=>{void _status;return value};
  const bucket=()=>({get:async(key:string)=>{const f=await readFile(key.split("/").at(-1)!);return {arrayBuffer:async()=>f.bytes.slice().buffer}}});
@@ -20,14 +30,14 @@ async function handler(path: string, method: string, input?: unknown) {
   state.workspace={...org,...d,paused:d.paused?1:0};await commit(state);return {ok:true};
  }
  need(p[0]==="work","Unknown local operation.");
- if(p.length===1&&method==="GET")return [...state.work].reverse().map(({id,title,customer,status})=>({id,title,customer,status}));
+ if(p.length===1&&method==="GET")return [...state.work].reverse().map(w=>({id:w.id,title:w.title,customer:w.customer,status:workStatus(w)}));
  if(p.length===1&&method==="POST"){
   const d=createInput.parse(input);need(d.authorized,"Verify the billing contact before continuing.");need(state.work.length<100,"Workspace work-item limit reached.");
   const w:Work={...d,id:uid(),status:"Add documents",revision:0,documents:[],requirements:[],packages:[],requests:[],activity:[],created:now(),calls:0,paused:false};
   event(w,user.email,"Work item created.");state.work.push(w);await commit(state);return w;
  }
  const w=state.work.find(x=>x.id===p[1]),v=state.version;need(w,"Work item not found. Reload the workspace.",404);
- if(p.length===2&&method==="GET")return w;
+ if(p.length===2&&method==="GET")return {...w,status:workStatus(w)};
  if(p.length===2&&method==="DELETE"){
   state.work=state.work.filter(x=>x.id!==w.id);await commit(state,[],[...w.documents.map(d=>d.id),...w.packages.flatMap(p=>[p.id,...(p.pdfId?[p.pdfId]:[])])]);return {ok:true};
  }
@@ -45,7 +55,7 @@ if(p[2]==="analyze"&&method==="POST"){
 }
 
 if(p[2]==="requirement"&&method==="PUT"){
- const data=z.object({id:z.string().uuid().optional(),requirement:requirementInput}).strict().parse(input);const r=data.requirement;need(r.status==="waived"||r.evidence.length>0,"Attach source evidence or explicitly waive this requirement.");need(r.evidence.every(e=>validEvidence(w,e)),"Source quote must match the chosen document and page.");need(w.requirements.length<30||data.id,"Requirement limit reached.");const pos=w.requirements.findIndex(x=>x.id===data.id);need(!data.id||pos>=0,"Requirement not found.",404);const item={...r,id:data.id||uid(),reviewedBy:user.email};if(pos>=0)w.requirements[pos]=item;else w.requirements.push(item);invalidate(w);w.status=w.requirements.every(x=>["satisfied","waived"].includes(x.status))?"Ready to package":"Review required";event(w,user.email,r.title+": "+r.status+". "+r.reason);await save(org.id,w,v);return response(w)
+ const data=z.object({id:z.string().uuid().optional(),requirement:requirementInput}).strict().parse(input);const r=data.requirement;need(r.status==="waived"||r.evidence.length>0,"Attach source evidence or explicitly waive this requirement.");need(r.evidence.every(e=>validEvidence(w,e)),"Source quote must match the chosen document and page.");need(w.requirements.length<30||data.id,"Requirement limit reached.");const pos=w.requirements.findIndex(x=>x.id===data.id);need(!data.id||pos>=0,"Requirement not found.",404);const item={...r,id:data.id||uid(),reviewedBy:user.email};if(pos>=0)w.requirements[pos]=item;else w.requirements.push(item);invalidate(w);event(w,user.email,r.title+": "+r.status+". "+r.reason);await save(org.id,w,v);return response(w)
 }
 if(p[2]==="request"&&method==="POST"){
  need(w.requests.length<10,"Request allowance reached.");
@@ -68,7 +78,7 @@ if(p[2]==="package"&&method==="POST"){
  const bytes=archive(all,manifest,d.summary);const hash=await digest(bytes);await storeFile(org.id,w.id,id,number+".zip","application/zip",bytes);const pdfId=uid();try{await storeFile(org.id,w.id,pdfId,number+".pdf","application/pdf",all["invoice.pdf"])}catch(e){await removeFile(org.id,id).catch(()=>{});throw e}
  const packet:Packet={id,number,digest:hash,total:money(total),currency:w.currency,recipient:w.email,revision:w.revision,approved:false,created:now(),documents:d.documents,summary:d.summary,delivery:"not_sent"};w.packages.unshift({...packet,pdfId} as Packet);event(w,user.email,"Package "+number+" assembled. Review the exact PDF and attachments before approval.");try{await save(org.id,w,v)}catch(e){await removeFile(org.id,id).catch(()=>{});await removeFile(org.id,pdfId).catch(()=>{});throw e}return response(w)
 }
-if(p[2]==="approve"&&method==="POST"){const d=z.object({id:z.string().uuid(),digest:z.string(),authorize:z.literal(true)}).strict().parse(input);const packet=w.packages.find(x=>x.id===d.id);need(packet&&packet.digest===d.digest&&packet.revision===w.revision,"The package changed; assemble and review the current version.",409);need(w.requirements.every(r=>["satisfied","waived"].includes(r.status)),"Review all requirements.",409);packet.approved=true;packet.approvedBy=user.email;w.status="Approved";event(w,user.email,"Exact package "+packet.number+" approved, including amount, recipient and listed attachments.");await save(org.id,w,v);return response(w)}
+if(p[2]==="approve"&&method==="POST"){const d=z.object({id:z.string().uuid(),digest:z.string(),authorize:z.literal(true)}).strict().parse(input);const packet=w.packages.find(x=>x.id===d.id);need(packet&&packet.digest===d.digest&&packet.revision===w.revision,"The package changed; assemble and review the current version.",409);need(w.requirements.every(r=>["satisfied","waived"].includes(r.status)),"Review all requirements.",409);packet.approved=true;packet.approvedBy=user.email;event(w,user.email,"Exact package "+packet.number+" approved, including amount, recipient and listed attachments.");await save(org.id,w,v);return response(w)}
 throw new Problem("This operation is not available in the browser workspace.");
 }
 export async function localApi<T=unknown>(path:string,method="GET",data?:unknown):Promise<T>{
