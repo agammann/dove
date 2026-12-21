@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.2
+
+Dove checks invoice totals against complete amounts in the selected quotes. It accepts `Amount,2,400.00,USD` and rejects `PO-1042`, malformed digit grouping, signed negatives and partial decimal matches. Include the full amount and its surrounding context when selecting evidence. Saved work and backups retain format 1.
+
 ## 2.0.1
 
 Start a fictional sample job with the billing details from the included agreement, or start with a blank form. Both paths require you to verify the billing contact. If you skip that step, Dove focuses the checkbox and explains what to do. After creation, the PDF or TXT upload receives focus and scrolls into view on narrow screens.

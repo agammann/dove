@@ -1,18 +1,30 @@
 import { z } from "zod";
-import { uid, now, digest, event, invalidate, validEvidence, requirementInput, validateAnalysis, need, Problem } from "./dove-core";
+import { uid, now, digest, event, invalidate, normalize, validEvidence, requirementInput, validateAnalysis, need, Problem } from "./dove-core";
 import { extract, cents, money, invoice, archive } from "./dove-files";
 import { readState, readFile, commit } from "./dove-storage";
 import type { StoredFile } from "./dove-storage";
-import type { Work, DocumentRecord, Packet } from "./dove-types";
+import type { Work, DocumentRecord, Evidence, Packet } from "./dove-types";
 export const createInput=z.object({title:z.string().trim().min(1).max(200),customer:z.string().trim().min(1).max(200),contactName:z.string().trim().min(1).max(200),email:z.string().email().max(254),authorized:z.boolean(),currency:z.enum(["USD","EUR","GBP","CAD","AUD"]),description:z.string().trim().min(1).max(2000)}).strict();
 const packageInput=z.object({total:z.string(),issue:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),due:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),summary:z.string().trim().min(5).max(2000),evidence:requirementInput.shape.evidence.min(1),documents:z.array(z.string().uuid()).max(10),existingInvoice:z.string().uuid().optional(),confirmed:z.literal(true)}).strict();
+// A comma after text can start a field. After a digit, separator or sign it cannot.
+const amount=/(?<![\p{L}\p{N}_.]|[\d.,−-],|[−-]\s*(?:[$£€]\s*)?)(?:\d{1,3}(?:,\d{3}){1,2}|\d{1,9})(?:\.\d{1,2})?(?![\p{L}\p{N}_−-]|[.,]+\d)/gu;
+function matchingAmounts(total:number,text:string){
+ return [...text.matchAll(amount)].filter(m=>cents(m[0].replace(/,/g,""))===total);
+}
 export function supportsTotal(total:number,quotes:string[]){
- const quoted=quotes.join(" ");
- // Match complete amounts so PO-1042 and fractional prefixes cannot back a total.
- // A comma after text can start a field. After a digit, separator or sign it cannot.
- const amount=/(?<![\d.]|[\d.,−-],|[−-]\s*(?:[$£€]\s*)?)(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?(?![\d-]|[.,]+\d)/g;
- const values=[...quoted.matchAll(amount)].map(x=>x[0].replace(/,/g,""));
- return values.some(x=>{try{return cents(x)===total}catch{return false}});
+ return quotes.some(quote=>matchingAmounts(total,quote).length>0);
+}
+
+function supportsEvidenceTotal(total:number,w:Work,e:Evidence){
+ const quote=normalize(e.quote),matches=matchingAmounts(total,quote);
+ if(!matches.length)return false;
+ const page=normalize(w.documents.find(d=>d.id===e.documentId)!.pages[e.page-1]);
+ // The same token must span the same characters in one occurrence of the full quote.
+ const tokens=new Map([...page.matchAll(amount)].map(m=>[m.index,m[0]]));
+ for(let start=page.indexOf(quote);start!==-1;start=page.indexOf(quote,start+1)){
+  if(matches.some(m=>tokens.get(start+m.index)===m[0]))return true;
+ }
+ return false;
 }
 
 // Derive the label on reads too, including work saved with the old readiness label.
@@ -78,7 +90,7 @@ if(p[2]==="reply"&&method==="POST"){
 }
 if(p[2]==="package"&&method==="POST"){
  need(w.requirements.length>0&&w.requirements.every(r=>["satisfied","waived"].includes(r.status)),"Resolve and review every requirement before packaging.",409);need(w.authorized,"Authorize the billing contact first.",409);need(w.packages.length<10,"Package version limit reached.",409);need(org.billing,"Save your business billing details in Settings first.",409);
- const d=packageInput.parse(input);const total=cents(d.total);need(total>0,"The invoice total must be positive.");need(d.due>=d.issue&&Number.isFinite(Date.parse(d.issue))&&Number.isFinite(Date.parse(d.due))&&new Date(d.issue).toISOString().slice(0,10)===d.issue&&new Date(d.due).toISOString().slice(0,10)===d.due,"Enter valid issue and due dates.");need(d.evidence.every(e=>validEvidence(w,e)),"The amount evidence must match its source.");need(supportsTotal(total,d.evidence.map(e=>e.quote)),"The total must appear in the selected source evidence.");need(new Set(d.documents).size===d.documents.length&&d.documents.every(id=>w.documents.some(x=>x.id===id)),"Choose existing, distinct supporting documents.");const existing=d.existingInvoice?w.documents.find(x=>x.id===d.existingInvoice&&x.mime==="application/pdf"):undefined;need(!d.existingInvoice||existing,"Choose a PDF for the existing invoice.");
+ const d=packageInput.parse(input);const total=cents(d.total);need(total>0,"The invoice total must be positive.");need(d.due>=d.issue&&Number.isFinite(Date.parse(d.issue))&&Number.isFinite(Date.parse(d.due))&&new Date(d.issue).toISOString().slice(0,10)===d.issue&&new Date(d.due).toISOString().slice(0,10)===d.due,"Enter valid issue and due dates.");need(d.evidence.every(e=>validEvidence(w,e)),"The amount evidence must match its source.");need(d.evidence.some(e=>supportsEvidenceTotal(total,w,e)),"The total must appear in the selected source evidence.");need(new Set(d.documents).size===d.documents.length&&d.documents.every(id=>w.documents.some(x=>x.id===id)),"Choose existing, distinct supporting documents.");const existing=d.existingInvoice?w.documents.find(x=>x.id===d.existingInvoice&&x.mime==="application/pdf"):undefined;need(!d.existingInvoice||existing,"Choose a PDF for the existing invoice.");
  const id=uid(),number="DV-"+w.id.slice(0,8).toUpperCase()+"-"+(w.packages.length+1);const manifest={number,work:w.title,customer:w.customer,currency:w.currency,total:money(total),recipient:w.email,business:org.name,billing:org.billing,issue:d.issue,due:d.due,summary:d.summary,evidence:d.evidence,documents:d.documents,revision:w.revision};const all:Record<string,Uint8Array>={};
  if(existing){const f=await bucket().get(org.id+"/"+w.id+"/"+existing.id);need(f,"Invoice file unavailable.",503);all["invoice.pdf"]=new Uint8Array(await f.arrayBuffer())}
  else all["invoice.pdf"]=await invoice([org.name,org.billing,"INVOICE "+number,"Customer: "+w.customer,"To: "+w.email,"Issue: "+d.issue+"    Due: "+d.due,"Completed work: "+w.title,d.summary,"Confirmed total: "+w.currency+" "+money(total),"Source-supported total; tax treatment confirmed by the operator."]);

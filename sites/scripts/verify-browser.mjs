@@ -155,7 +155,9 @@ try{
   let w=await api("work","POST",{title:"Fictional brand handoff",customer:"Example Customer",contactName:"Fictional Contact",email:"contact@example.invalid",authorized:true,currency:"USD",description:"Brand identity delivered and accepted."});
   const path="work/"+w.id+"/";
   check("unreviewed work cannot be packaged",await rejects(()=>api(path+"package","POST",{}),/review every requirement/));
-  const text="Fictional completion record. The final billing amount is USD 2400.00, including all applicable taxes. Example Customer accepts the delivered work in full. Purchase order PO-1042 must accompany the invoice.";
+  const text="Fictional completion record. The final billing amount is USD 2400.00, including all applicable taxes. Example Customer accepts the delivered work in full. Purchase order PO-1042 must accompany the invoice."+
+   " Codes AB3141 and 3142Z. Values 5678.90 6789.001 1,4567.00 3,456.00 -$7890.00 − £ 8901.00."+
+   " PO-2400.00 units. PO-2,400.00,USD. Amount,2,400.00,USD.";
   const form=new FormData();form.set("file",new File([text],"Agreement.txt",{type:"text/plain"}));w=await api(path+"document","POST",form);
   const doc=w.documents[0];check("original document and source text persist locally",new TextDecoder().decode((await readFile(doc.id)).bytes)===text);
   const ev=[{documentId:doc.id,page:1,quote:"The final billing amount is USD 2400.00, including all applicable taxes."}];
@@ -177,8 +179,19 @@ try{
   check("rejects a purchase order number",!supportsTotal(104200,["PO-1042"]));
   check("rejects the tail of a grouped amount",!supportsTotal(40000,["2,400.00"]));
   check("a purchase order ID cannot back a total",await rejects(()=>api(path+"package","POST",{...pkg,total:"1042.00",evidence:po.evidence}),/total must appear/));
+  for(const [quote,total] of [
+   ["1042","1042"],["3141","3141"],["3142","3142"],
+   ["5678","5678"],["5678.9","5678.90"],["6789.00","6789"],
+   ["4567.00","4567"],["456.00","456"],["7890.00","7890"],["8901.00","8901"],
+   ["2400.00 units","2400"]
+  ]){
+   const evidence=[{...ev[0],quote}];
+   check("rejects clipped evidence "+quote,await rejects(()=>api(path+"package","POST",{...pkg,total,evidence}),/total must appear/));
+  }
   check("invalid invoice dates are rejected",await rejects(()=>api(path+"package","POST",{...pkg,issue:"2026-02-31"}),/valid issue/));
-  w=await api(path+"package","POST",pkg);const packet=w.packages[0];
+  const evidence=[{...ev[0],quote:"2,400.00,USD"}];
+  w=await api(path+"package","POST",{...pkg,evidence});const packet=w.packages[0];
+  check("a later complete comma-delimited occurrence backs the total",packet.total==="2400.00");
   check("assembly still needs approval",w.status==="Latest package needs approval"&&!packet.approved);
   const pdf=await readFile(packet.pdfId);check("generated invoice PDF extracts correctly in the browser",(await extract(pdf.bytes,pdf.name)).join(" ").includes("2400.00"));
   w=await api(path+"approve","POST",{id:packet.id,digest:packet.digest,authorize:true});check("exact package approval is saved",w.status==="Latest package approved"&&w.packages[0].approved);

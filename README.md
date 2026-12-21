@@ -16,7 +16,7 @@ Follow the [browser quickstart](docs/BROWSER-QUICKSTART.md) to upload the includ
 
 For development, enter `sites/`, run `npm ci` and `npm run dev`, then open `http://127.0.0.1:5173/workspace/`. Node.js 22.13 or newer in 22.x, or 24 and newer is required. See [browser development](sites/README.md#local-development) for builds and checks.
 
-Download the [2.0.1 source ZIP](https://github.com/agammann/dove/releases/tag/v2.0.1), verify `SHA256SUMS`, and extract it before using those commands. The ZIP includes both the browser workspace and separate Docker sample; browser saved-work and backup format 1 are retained.
+Download the [2.0.2 source ZIP](https://github.com/agammann/dove/releases/tag/v2.0.2), verify `SHA256SUMS`, and extract it before using those commands. The ZIP includes both the browser workspace and separate Docker sample; browser saved-work and backup format 1 are retained.
 
 ## What is available
 

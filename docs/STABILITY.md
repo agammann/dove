@@ -1,4 +1,4 @@
-# Dove browser v1 — source release 2.0.1
+# Dove browser v1 — source release 2.0.2
 
 The v1 product is the browser workspace in `sites/`: readable PDF/TXT uploads, source-linked requirements, human review, request drafts and verified reply records, invoice/package downloads, exact version approval, and complete local backup restoration. Device analysis and visitor-funded OpenAI analysis are optional. Manual review and packaging work without either model. The landing page's native WebMCP tool changes an illustration only.
 
