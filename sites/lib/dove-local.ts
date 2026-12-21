@@ -7,7 +7,7 @@ import type { Work, DocumentRecord, Evidence, Packet } from "./dove-types";
 export const createInput=z.object({title:z.string().trim().min(1).max(200),customer:z.string().trim().min(1).max(200),contactName:z.string().trim().min(1).max(200),email:z.string().email().max(254),authorized:z.boolean(),currency:z.enum(["USD","EUR","GBP","CAD","AUD"]),description:z.string().trim().min(1).max(2000)}).strict();
 const packageInput=z.object({total:z.string(),issue:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),due:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),summary:z.string().trim().min(5).max(2000),evidence:requirementInput.shape.evidence.min(1),documents:z.array(z.string().uuid()).max(10),existingInvoice:z.string().uuid().optional(),confirmed:z.literal(true)}).strict();
 // A comma after text can start a field. After a digit, separator or sign it cannot.
-const amount=/(?<![\p{L}\p{N}_.]|[\d.,−-],|[−-]\s*(?:[$£€]\s*)?)(?:\d{1,3}(?:,\d{3}){1,2}|\d{1,9})(?:\.\d{1,2})?(?![\p{L}\p{N}_−-]|[.,]+\d)/gu;
+const amount=/(?<![\p{L}\p{N}_.]|[\d.,−-],|[−-]\s*(?:(?:[$£€]|USD|EUR|GBP|CAD|AUD)\s*)?)(?:\d{1,3}(?:,\d{3}){1,2}|\d{1,9})(?:\.\d{1,2})?(?![\p{L}\p{N}_−-]|[.,]+\d)/gu;
 function matchingAmounts(total:number,text:string){
  return [...text.matchAll(amount)].filter(m=>cents(m[0].replace(/,/g,""))===total);
 }

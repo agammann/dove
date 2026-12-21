@@ -156,7 +156,7 @@ try{
   const path="work/"+w.id+"/";
   check("unreviewed work cannot be packaged",await rejects(()=>api(path+"package","POST",{}),/review every requirement/));
   const text="Fictional completion record. The final billing amount is USD 2400.00, including all applicable taxes. Example Customer accepts the delivered work in full. Purchase order PO-1042 must accompany the invoice."+
-   " Codes AB3141 and 3142Z. Values 5678.90 6789.001 1,4567.00 3,456.00 -$7890.00 − £ 8901.00."+
+   " Codes AB3141 and 3142Z. Values 5678.90 6789.001 1,4567.00 3,456.00 -$7890.00 − £ 8901.00. -USD 9,876.00."+
    " PO-2400.00 units. PO-2,400.00,USD. Amount,2,400.00,USD.";
   const form=new FormData();form.set("file",new File([text],"Agreement.txt",{type:"text/plain"}));w=await api(path+"document","POST",form);
   const doc=w.documents[0];check("original document and source text persist locally",new TextDecoder().decode((await readFile(doc.id)).bytes)===text);
@@ -183,7 +183,7 @@ try{
    ["1042","1042"],["3141","3141"],["3142","3142"],
    ["5678","5678"],["5678.9","5678.90"],["6789.00","6789"],
    ["4567.00","4567"],["456.00","456"],["7890.00","7890"],["8901.00","8901"],
-   ["2400.00 units","2400"]
+   ["2400.00 units","2400"],["9,876.00","9876"]
   ]){
    const evidence=[{...ev[0],quote}];
    check("rejects clipped evidence "+quote,await rejects(()=>api(path+"package","POST",{...pkg,total,evidence}),/total must appear/));
