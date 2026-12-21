@@ -172,6 +172,7 @@ try{
   check("waiver resolves the recorded requirement",w.status==="Checklist reviewed (2/2)");
   const pkg={total:"2400.00",issue:"2026-09-30",due:"2026-10-30",summary:"Fictional brand handoff delivered and accepted.",evidence:ev,documents:[doc.id],confirmed:true};
   check("unsupported totals are rejected",await rejects(()=>api(path+"package","POST",{...pkg,total:"9900.00"}),/total must appear/));
+  check("a purchase order ID cannot back a total",await rejects(()=>api(path+"package","POST",{...pkg,total:"1042.00",evidence:po.evidence}),/total must appear/));
   check("invalid invoice dates are rejected",await rejects(()=>api(path+"package","POST",{...pkg,issue:"2026-02-31"}),/valid issue/));
   w=await api(path+"package","POST",pkg);const packet=w.packages[0];
   check("assembly still needs approval",w.status==="Latest package needs approval"&&!packet.approved);

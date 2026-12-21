@@ -8,7 +8,9 @@ export const createInput=z.object({title:z.string().trim().min(1).max(200),custo
 const packageInput=z.object({total:z.string(),issue:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),due:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),summary:z.string().trim().min(5).max(2000),evidence:requirementInput.shape.evidence.min(1),documents:z.array(z.string().uuid()).max(10),existingInvoice:z.string().uuid().optional(),confirmed:z.literal(true)}).strict();
 export function supportsTotal(total:number,quotes:string[]){
  const quoted=quotes.join(" ");
- const values=[...quoted.matchAll(/\d[\d,]*(?:\.\d{1,2})?/g)].map(x=>x[0].replace(/,/g,""));
+ // Match complete amounts so PO-1042 and fractional prefixes cannot back a total.
+ const amount=/(?<![\d.,−-])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?(?![\d-]|[.,]\d)/g;
+ const values=[...quoted.matchAll(amount)].map(x=>x[0].replace(/,/g,""));
  return values.some(x=>{try{return cents(x)===total}catch{return false}});
 }
 
