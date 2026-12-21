@@ -19,6 +19,44 @@ try{
  await page.goto(base+"/workspace");await page.getByRole("heading",{name:"Good work. Ready to wrap up."}).waitFor();
  assert.equal(new URL(page.url()).pathname,"/workspace/");assert.equal(await page.getByText("Sign out",{exact:true}).count(),0);pass("workspace opens without an account or authentication redirect");
  for(const width of [1440,375]){
+  const demo=await browser.newPage({viewport:{width,height:850}});
+  const unexpected=[];
+  demo.on("request",r=>{if(r.method()!=="GET"||new URL(r.url()).origin!==base||r.url().includes("/api/"))unexpected.push(r.method())});
+  demo.on("pageerror",e=>errors.push(e.message));
+  demo.on("console",m=>{if(["warning","error"].includes(m.type()))errors.push(m.text())});
+  await demo.addInitScript(()=>{
+   window.storageCalls=0;
+   IDBFactory.prototype.open=()=>{window.storageCalls++;throw Error("Example accessed saved work")};
+  });
+  await demo.goto(base+"/workspace/#example");
+  await demo.locator("#example-title:focus").waitFor();
+  assert.match(await demo.title(),/Dove/);
+  assert.equal(demo.url(),base+"/workspace/#example");
+  const result=demo.getByRole("status");
+  const backed=demo.getByRole("button",{name:"$2,400 Backed"});
+  const proposed=demo.getByRole("button",{name:"$2,500 Unsupported"});
+  assert.match(await result.innerText(),/\$2,400 is backed/);
+  assert.match(await result.innerText(),/2 of 2 billing documents/);
+  await demo.screenshot({path:`outputs/dove-backed-${width}.png`,fullPage:true});
+  await backed.focus();
+  await demo.keyboard.press("Tab");
+  await demo.keyboard.press("Space");
+  assert.equal(await proposed.getAttribute("aria-pressed"),"true");
+  assert.match(await result.innerText(),/\$2,500 is unsupported/);
+  await demo.screenshot({path:`outputs/dove-unsupported-${width}.png`,fullPage:true});
+  for(const name of ["Agreement.txt","Invoice.txt","Acceptance.txt"]){
+   const source=demo.locator("details").filter({hasText:name});
+   const summary=source.locator("summary");
+   assert.match(await summary.innerText(),name==="Acceptance.txt"?/accepted the completed logo/:/USD 2400\.00/);
+   await summary.click();
+   assert.equal(await source.locator("pre").textContent(),await readFile(resolve("examples",name),"utf8"));
+  }
+  await backed.click();
+  assert.match(await result.innerText(),/\$2,400 is backed/);
+  assert(await demo.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&window.storageCalls===0));
+  assert.deepEqual(unexpected,[]);
+  await demo.close();
+  pass(`isolated invoice example, keyboard comparison and original sources at ${width}px`);
   const job=await browser.newPage({viewport:{width,height:850}});
   await job.goto(base+"/workspace/");
   const click=name=>job.getByRole("button",{name,exact:true}).click();
@@ -34,6 +72,12 @@ try{
   await click("New work item");
   assert.equal(await authorization.isChecked(),false);
   assert.equal(await job.getByLabel("Work title").inputValue(),"");
+  await job.getByLabel("Work title").fill("Fictional draft");
+  await job.getByRole("link",{name:"Check a fictional invoice"}).click();
+  await job.getByRole("link",{name:"Back to workspace"}).click();
+  await job.locator("#workspace:focus").waitFor();
+  assert.equal(await job.getByLabel("Work title").inputValue(),"Fictional draft");
+  pass(`return from example keeps the draft at ${width}px`);
   await click("Cancel");
   await click("Try a fictional sample job");
   const names=["Agreement.txt","Acceptance.txt","Invoice.txt"];
@@ -89,6 +133,12 @@ try{
   await click("Save decision");
   await job.getByText("Checklist reviewed (1/1)",{exact:true}).waitFor();
   assert(await job.getByText(/Check the source documents for omissions/).isVisible());
+  await job.getByRole("link",{name:"Check a fictional invoice"}).click();
+  await job.locator("#example-title:focus").waitFor();
+  assert.equal(await job.getByRole("tab").count(),0);
+  await job.goBack();
+  await job.getByRole("tab",{name:/Review/,selected:true}).waitFor();
+  await job.getByText("Checklist reviewed (1/1)",{exact:true}).waitFor();
   await click("All work");
   await job.getByRole("button",{name:/Fictional logo handoff/}).getByText("Checklist reviewed (1/1)").waitFor();
   assert(await job.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

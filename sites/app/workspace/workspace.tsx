@@ -12,7 +12,8 @@ import {analyzeDocumentsHosted,HOSTED_CHARACTER_LIMIT} from "../../lib/hosted-an
 import {stopDownload} from "../../lib/browser-model.mjs";
 type Me={workspace:Org;user:{name:string;email:string};integrations:{ai:boolean;email:boolean;inbound:boolean}};
 type Brief=Pick<Work,"id"|"title"|"customer"|"status">;
-import {localApi as api} from "../../lib/dove-local";
+import {cents} from "../../lib/dove-files";
+import {localApi as api,supportsTotal} from "../../lib/dove-local";
 import {download,downloadFile} from "../../lib/dove-storage";
 import {exportBackup,importBackup} from "../../lib/dove-backup";
 const fields=(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();return new FormData(e.currentTarget)};
@@ -47,7 +48,69 @@ function ContactAuthorization(){
  </div>;
 }
 
+function InvoiceExample(){
+ const [amount,setAmount]=useState("2400");
+ const sources=[
+  {name:"Agreement.txt",quote:agreement.split("\n").find(line=>line.includes("USD"))},
+  {name:"Invoice.txt",quote:invoice.split("\n").find(line=>line.includes("USD"))},
+  {name:"Acceptance.txt",quote:acceptance.split("\n").find(line=>line.includes("accepted"))}
+ ] as const;
+ const quotes=sources.slice(0,2).map(source=>source.quote??"");
+ const choices=["2400","2500"].map(value=>({
+  value,label:"$"+Number(value).toLocaleString("en-US"),matches:quotes.filter(quote=>supportsTotal(cents(value),[quote])).length
+ }));
+ const selected=choices.find(choice=>choice.value===amount)!;
+ const backed=selected.matches>0;
+ return <div className="dove-app">
+  <header className="d-header">
+   <a className="d-logo" href="/">dove<span>.</span></a>
+   <a className="d-button" href="#workspace" style={{marginLeft:"auto"}}><ArrowLeft size={16}/>Back to workspace</a>
+  </header>
+  <main className="d-main" style={{maxWidth:"60rem"}}>
+   <span className="d-tag">{sampleJob.title}</span>
+   <h1 tabIndex={-1} id="example-title" style={{outline:"none"}}>Which total has proof?</h1>
+   <p>The agreement and invoice both say $2,400. Acceptance confirms delivery. It doesn’t cover the extra $100.</p>
+   <div className="d-card">
+    <div role="group" aria-label="Check an invoice total" style={{display:"flex",gap:8}}>
+     {choices.map(({value,label,matches})=><button key={value} type="button" aria-pressed={value===amount}
+      className={value===amount?"d-primary":""} onClick={()=>setAmount(value)}
+      style={{flex:1,flexDirection:"column",gap:0,padding:8}}>
+      <strong style={{fontSize:"1.5rem"}}>{label}</strong>
+      <small style={{fontSize:14}}>{matches?"Backed":"Unsupported"}</small>
+     </button>)}
+    </div>
+    <p role="status" aria-atomic="true" className={backed?"d-success":"d-error"}>
+     <strong>{selected.label} {backed?"is backed.":"is unsupported."}</strong>{" "}
+     {backed?`The total matches ${selected.matches} of 2 billing documents.`:"Neither billing document lists this amount."}
+    </p>
+    <h2>Inspect the evidence</h2>
+    {sources.map(({name,quote})=><details key={name} style={{borderTop:0,padding:".75rem 0"}}>
+     <summary style={{flexWrap:"wrap",alignItems:"baseline",gap:".25rem 1rem",fontSize:"1rem"}}>
+      <span style={{display:"inline-flex",alignItems:"center",gap:6,color:"var(--green)",textDecoration:"underline"}}>
+       <FileText size={16}/>{name}
+      </span>
+      <span style={{fontWeight:400,flex:"1 1 26rem"}}>“{quote}”</span>
+     </summary>
+     <pre>{sampleFiles[name]}</pre>
+    </details>)}
+   </div>
+   <p className="d-muted">Local example only. No saved work is opened or changed. Nothing is uploaded, approved or sent.</p>
+  </main>
+ </div>;
+}
+
 export default function Workspace(){
+ const [example,setExample]=useState(false);
+ useEffect(()=>{
+  const sync=()=>setExample(location.hash==="#example");
+  sync();
+  window.addEventListener("hashchange",sync);
+  return()=>window.removeEventListener("hashchange",sync);
+ },[]);
+ useEffect(()=>{
+  if(example)document.getElementById("example-title")?.focus();
+  else if(location.hash==="#workspace")document.getElementById("workspace")?.focus();
+ },[example]);
  const [me,setMe]=useState<Me|null>(null),[ready,setReady]=useState(false),[list,setList]=useState<Brief[]>([]),[work,setWork]=useState<Work|null>(null),[view,setView]=useState("work"),[tab,setTab]=useState("Documents"),[create,setCreate]=useState<"blank"|"sample"|null>(null),[search,setSearch]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[editing,setEditing]=useState<string|null>(null);
  const uploadInput=useRef<HTMLInputElement>(null);
  const focusUploadAfterCreate=useRef(false);
@@ -65,13 +128,19 @@ export default function Workspace(){
  async function analyzeHere(){if(!work||busy)return;const snapshot=work,control=new AbortController();analysisController.current=control;setAnalyzing(true);setBusy(true);setError("");setNotice("");try{const requirements=await (analysisMode==='hosted'?analyzeDocumentsHosted(snapshot,{apiKey,model:hostedModel,signal:control.signal,onProgress:setAnalysisProgress}):analyzeDocumentsBrowser(snapshot,{signal:control.signal,onProgress:setAnalysisProgress}));control.signal.throwIfAborted();await change("analyze","POST",{revision:snapshot.revision,requirements});setTab("Review");setNotice("Analysis saved. Review every proposed requirement and check for omissions.")}catch(e){if(e instanceof Error&&e.name==="AbortError")setNotice("Analysis stopped. Your prior checklist is unchanged.");else setError(e instanceof Error?e.message:"Analysis could not finish.")}finally{analysisController.current=null;setAnalyzing(false);setAnalysisProgress("");setBusy(false)}}
  async function load(){const user=await api<Me>("me");setMe(user);setList(await api("work"))}
  async function run(action:()=>Promise<void>,message=""){if(busy)return;setBusy(true);setError("");setNotice("");try{await action();if(message)setNotice(message)}catch(e){setError(e instanceof Error?e.message:"Please try again.")}finally{setBusy(false)}}
- useEffect(()=>{let active=true;Promise.all([api<Me>("me"),api<Brief[]>("work")]).then(([user,items])=>{if(active){setMe(user);setList(items)}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setReady(true)});return()=>{active=false}},[]);
+ useEffect(()=>{
+  // The initial hash is only available after hydration. Skip storage on a direct example visit.
+  if(example||ready||location.hash==="#example")return;
+  let active=true;Promise.all([api<Me>("me"),api<Brief[]>("work")]).then(([user,items])=>{if(active){setMe(user);setList(items)}}).catch(e=>{if(active)setError(e.message)}).finally(()=>{if(active)setReady(true)});return()=>{active=false}
+ },[example,ready]);
  async function change(suffix:string,method:string,data?:unknown){if(!work)return;const next=await api<Work>("work/"+work.id+"/"+suffix,method,data);setWork(next);setList(await api("work"))}
  const sample=create==="sample"?sampleJob:undefined;
  const complete=!!work?.requirements.length&&work.requirements.every(r=>r.status==="satisfied"||r.status==="waived");
  const paused=!!me?.workspace.paused||!!work?.paused;
  const sourceCharacters=work?.documents.reduce((total,document)=>total+document.pages.reduce((length,page)=>length+page.length,0),0)||0;
- return <div className="dove-app"><header className="d-header"><a className="d-logo" href="/">dove<span>.</span></a>{me&&<nav aria-label="Workspace navigation"><button className={view==="work"?"chosen":""} disabled={busy} onClick={()=>{setView("work");setWork(null)}}>Work</button><button className={view==="settings"?"chosen":""} disabled={busy} onClick={()=>setView("settings")}>Settings</button></nav>}<div className="d-account"><span>{me?.workspace.name||"My workspace"}</span><span>Saved in this browser</span></div></header><main className="d-main">
+ return <>{example&&<InvoiceExample/>}
+ <div className="dove-app" hidden={example}><header className="d-header"><a className="d-logo" href="/">dove<span>.</span></a>{me&&<nav aria-label="Workspace navigation"><button className={view==="work"?"chosen":""} disabled={busy} onClick={()=>{setView("work");setWork(null)}}>Work</button><button className={view==="settings"?"chosen":""} disabled={busy} onClick={()=>setView("settings")}>Settings</button></nav>}<div className="d-account"><span>{me?.workspace.name||"My workspace"}</span><span>Saved in this browser</span></div></header><main className="d-main">
+ <a id="workspace" href="#example" className="d-button">Check a fictional invoice <ArrowRight size={16}/></a>
  {busy&&<p className="d-busy" role="status"><LoaderCircle className="spinning" size={18}/> {analyzing?(analysisMode==='hosted'?"Analyzing documents with OpenAI…":"Analyzing documents on your device…"):"Saving your progress…"}</p>}{error&&<p className="d-error" role="alert">{error}</p>}{notice&&<p className="d-success" role="status">{notice}</p>}
  {!ready?<p>Opening your workspace...</p>:!me?<section className="d-card"><h1>Browser storage is unavailable.</h1><p>Enable site storage, then reload Dove. No account is required.</p><button onClick={()=>location.reload()}>Try again</button></section>:view==="settings"?<>
  <div className="d-title"><div><p className="d-eyebrow">YOUR WORKSPACE</p><h1>Make it yours.</h1><p>Business details appear on new invoices. Documents and decisions stay in this browser profile.</p></div></div>
@@ -112,6 +181,6 @@ export default function Workspace(){
  <details open={!work.packages.length}><summary>Assemble {work.packages.length?"a new version":"your first package"}</summary><form onSubmit={e=>{const f=fields(e);void run(()=>change("package","POST",{total:f.get("total"),issue:f.get("issue"),due:f.get("due"),summary:f.get("summary"),evidence:evidence(f),documents:f.getAll("documents"),...(f.get("existingInvoice")?{existingInvoice:f.get("existingInvoice")} :{}),confirmed:true}),"Package assembled. Review the PDF and ZIP before approval.")}}><label>Invoice<select name="existingInvoice"><option value="">Generate a simple invoice from the confirmed total</option>{work.documents.filter(d=>d.mime==="application/pdf").map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></label><div className="d-form-grid"><label>Confirmed total ({work.currency})<input type="text" inputMode="decimal" name="total" pattern="[0-9]{1,9}(\.[0-9]{1,2})?" placeholder="2400.00" required/></label><label>Invoice date<input type="date" name="issue" defaultValue={new Date().toISOString().slice(0,10)} required/></label><label>Due date<input type="date" name="due" required/></label></div><EvidenceFields work={work}/><label>Completion summary<textarea name="summary" minLength={5} maxLength={2000} rows={4} required defaultValue={work.description}/></label><fieldset><legend>Supporting documents</legend>{work.documents.map(d=><label className="d-check" key={d.id}><input type="checkbox" name="documents" value={d.id} defaultChecked/>{d.name}</label>)}</fieldset><label className="d-check"><input type="checkbox" required/>I checked the original documents for omitted requirements and verified the total, tax treatment, invoice dates, agreed payment terms and billing recipient. For an existing invoice, I verified its contents match these details.</label><button className="d-primary" disabled={busy||!complete||!work.documents.length}>Assemble package for review</button></form></details></>}
  </section><aside><section className="d-card"><h2>Activity</h2><p className="d-muted">Saved decisions stay with this work.</p><ul className="d-activity">{work.activity.map((a,i)=><li key={i}><time>{new Date(a.at).toLocaleString()}</time><p>{a.text}</p><small>{a.by}</small></li>)}</ul></section><section className="d-card"><h3>Work controls</h3><p className="d-muted">Automation: {work.paused?"paused for this work":me.workspace.paused?"paused in Settings":"enabled"}</p><button disabled={busy} onClick={()=>void run(()=>change("pause","POST",{paused:!work.paused}))}>{work.paused?"Resume this work":"Pause this work"}</button><details><summary>Delete this work</summary><p>This removes documents, packages and saved decisions. Export what you need first.</p><button className="d-danger" disabled={busy} onClick={()=>{if(confirm("Permanently delete this work item and its documents?"))void run(async()=>{await api("work/"+work.id,"DELETE");setWork(null);setList(await api("work"))},"Work deleted.")}}>Delete work item</button></details></section></aside></div>
  </>}
- </main></div>;
+ </main></div></>;
 }
 

@@ -1,6 +1,8 @@
 # Dove
 
-From completed work to completed paperwork.
+**Does the paperwork support a $2,500 bill?** The fictional [agreement](sites/examples/Agreement.txt) and [invoice](sites/examples/Invoice.txt) both say **$2,400**. The [acceptance note](sites/examples/Acceptance.txt) confirms delivery and PO-1042, but gives no price.
+
+[**Try both amounts in Dove**](https://dove-paperwork.alx21.chatgpt.site/workspace/#example) without uploading files, signing in or changing your workspace.
 
 **[Open Dove](https://dove-paperwork.alx21.chatgpt.site/workspace)** · **[Visit the website](https://dove-paperwork.alx21.chatgpt.site)** · **[Browser workspace guide](docs/HOSTED-WORKSPACE.md)**
 
