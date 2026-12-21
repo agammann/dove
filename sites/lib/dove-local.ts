@@ -9,7 +9,8 @@ const packageInput=z.object({total:z.string(),issue:z.string().regex(/^\d{4}-\d{
 export function supportsTotal(total:number,quotes:string[]){
  const quoted=quotes.join(" ");
  // Match complete amounts so PO-1042 and fractional prefixes cannot back a total.
- const amount=/(?<![\d.,−-])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?(?![\d-]|[.,]\d)/g;
+ // A comma after text can start a field. After a digit, separator or sign it cannot.
+ const amount=/(?<![\d.]|[\d.,−-],|[−-]\s*(?:[$£€]\s*)?)(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?(?![\d-]|[.,]+\d)/g;
  const values=[...quoted.matchAll(amount)].map(x=>x[0].replace(/,/g,""));
  return values.some(x=>{try{return cents(x)===total}catch{return false}});
 }

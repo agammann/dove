@@ -148,7 +148,7 @@ try{
  }
  await page.addScriptTag({content:bundled.outputFiles[0].text});
  const core=await page.evaluate(async()=>{
-  const {localApi:api,readState,commit,readFile,extract}=window.doveTest,results=[];
+  const {localApi:api,readState,commit,readFile,extract,supportsTotal}=window.doveTest,results=[];
   const check=(name,ok)=>{if(!ok)throw Error(name);results.push(name)};
   const rejects=async(task,pattern)=>{try{await task();return false}catch(e){return pattern.test(e.message)}};
   await api("settings","PUT",{name:"Fictional Studio",billing:"100 Example Lane. Payment due in 30 days.",paused:false});
@@ -172,6 +172,10 @@ try{
   check("waiver resolves the recorded requirement",w.status==="Checklist reviewed (2/2)");
   const pkg={total:"2400.00",issue:"2026-09-30",due:"2026-10-30",summary:"Fictional brand handoff delivered and accepted.",evidence:ev,documents:[doc.id],confirmed:true};
   check("unsupported totals are rejected",await rejects(()=>api(path+"package","POST",{...pkg,total:"9900.00"}),/total must appear/));
+  for(const quote of ["Total,2400.00","Amount,2,400.00,USD"]) check("accepts total in "+quote,supportsTotal(240000,[quote]));
+  for(const quote of ["1,2400.00","2400.001","2400..00","-$2,400.00"]) check("rejects total in "+quote,!supportsTotal(240000,[quote]));
+  check("rejects a purchase order number",!supportsTotal(104200,["PO-1042"]));
+  check("rejects the tail of a grouped amount",!supportsTotal(40000,["2,400.00"]));
   check("a purchase order ID cannot back a total",await rejects(()=>api(path+"package","POST",{...pkg,total:"1042.00",evidence:po.evidence}),/total must appear/));
   check("invalid invoice dates are rejected",await rejects(()=>api(path+"package","POST",{...pkg,issue:"2026-02-31"}),/valid issue/));
   w=await api(path+"package","POST",pkg);const packet=w.packages[0];
