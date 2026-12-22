@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3
+
+Invoice evidence checks now recognize negative amounts with a leading currency code and reject them as support for a positive amount.
+
 ## 2.0.2
 
 Dove checks invoice totals against complete amounts in the selected quotes. It accepts `Amount,2,400.00,USD` and rejects `PO-1042`, malformed digit grouping, signed negatives and partial decimal matches. Include the full amount and its surrounding context when selecting evidence. Saved work and backups retain format 1.
