@@ -53,6 +53,16 @@ try{
   }
   await backed.click();
   assert.match(await result.innerText(),/\$2,400 is backed/);
+  await demo.getByLabel("Practice scenario").selectOption("missing");
+  assert.match(await demo.getByRole("alert").innerText(),/Acceptance.txt is missing/);
+  assert.equal(await demo.locator("details").filter({hasText:"Acceptance.txt"}).count(),0);
+  await demo.getByLabel("Practice scenario").selectOption("conflict");
+  assert.match(await result.innerText(),/conflicting evidence/);
+  await demo.getByRole("button",{name:"$2,500 Conflicting"}).click();
+  assert.match(await result.innerText(),/\$2,500 has conflicting evidence/);
+  assert.match(await demo.getByRole("alert").innerText(),/disagree on the total/);
+  await demo.getByLabel("Practice scenario").selectOption("complete");
+  assert.match(await result.innerText(),/\$2,400 is backed/);
   assert(await demo.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&window.storageCalls===0));
   assert.deepEqual(unexpected,[]);
   await demo.close();

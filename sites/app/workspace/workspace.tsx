@@ -50,17 +50,21 @@ function ContactAuthorization(){
 
 function InvoiceExample(){
  const [amount,setAmount]=useState("2400");
+ const [scenario,setScenario]=useState("complete");
+ const conflictingInvoice=invoice.replace("USD 2400.00","USD 2500.00");
+ const documents:Record<string,string>=scenario==="conflict"?{...sampleFiles,"Invoice.txt":conflictingInvoice}:scenario==="missing"?{"Agreement.txt":agreement,"Invoice.txt":invoice}:sampleFiles;
  const sources=[
   {name:"Agreement.txt",quote:agreement.split("\n").find(line=>line.includes("USD"))},
-  {name:"Invoice.txt",quote:invoice.split("\n").find(line=>line.includes("USD"))},
+  {name:"Invoice.txt",quote:documents["Invoice.txt"]?.split("\n").find(line=>line.includes("USD"))},
   {name:"Acceptance.txt",quote:acceptance.split("\n").find(line=>line.includes("accepted"))}
- ] as const;
+ ].filter(source=>source.name in documents);
  const quotes=sources.slice(0,2).map(source=>source.quote??"");
  const choices=["2400","2500"].map(value=>({
   value,label:"$"+Number(value).toLocaleString("en-US"),matches:quotes.filter(quote=>supportsTotal(cents(value),[quote])).length
  }));
  const selected=choices.find(choice=>choice.value===amount)!;
  const backed=selected.matches>0;
+ const blocked=scenario!=="complete";
  return <div className="dove-app">
   <header className="d-header">
    <a className="d-logo" href="/">dove<span>.</span></a>
@@ -69,20 +73,22 @@ function InvoiceExample(){
   <main className="d-main" style={{maxWidth:"60rem"}}>
    <span className="d-tag">{sampleJob.title}</span>
    <h1 tabIndex={-1} id="example-title" style={{outline:"none"}}>Which total has proof?</h1>
-   <p>The agreement and invoice both say $2,400. Acceptance confirms delivery. It doesn’t cover the extra $100.</p>
+   <label>Practice scenario<select value={scenario} onChange={event=>{setScenario(event.target.value);setAmount("2400")}}><option value="complete">Complete documents</option><option value="missing">Missing acceptance document</option><option value="conflict">Conflicting invoice total</option></select></label>
+   <p>{scenario==="complete"?"The agreement and invoice both say $2,400. Acceptance confirms delivery. It doesn’t cover the extra $100.":scenario==="missing"?"Both billing documents agree, but the acceptance record is missing. Request evidence of delivery before proceeding.":"The agreement says $2,400 and the invoice says $2,500. Compare both sources and resolve the disagreement before billing."}</p>
    <div className="d-card">
     <div role="group" aria-label="Check an invoice total" style={{display:"flex",gap:8}}>
      {choices.map(({value,label,matches})=><button key={value} type="button" aria-pressed={value===amount}
       className={value===amount?"d-primary":""} onClick={()=>setAmount(value)}
       style={{flex:1,flexDirection:"column",gap:0,padding:8}}>
       <strong style={{fontSize:"1.5rem"}}>{label}</strong>
-      <small style={{fontSize:14}}>{matches?"Backed":"Unsupported"}</small>
+      <small style={{fontSize:14}}>{scenario==="conflict"&&matches?"Conflicting":matches?"Backed":"Unsupported"}</small>
      </button>)}
     </div>
-    <p role="status" aria-atomic="true" className={backed?"d-success":"d-error"}>
-     <strong>{selected.label} {backed?"is backed.":"is unsupported."}</strong>{" "}
+    <p role="status" aria-atomic="true" className={backed&&!blocked?"d-success":"d-error"}>
+     <strong>{selected.label} {scenario==="conflict"&&backed?"has conflicting evidence.":backed?"is backed.":"is unsupported."}</strong>{" "}
      {backed?`The total matches ${selected.matches} of 2 billing documents.`:"Neither billing document lists this amount."}
     </p>
+    {blocked&&<p className="d-error" role="alert"><strong>Not ready for billing.</strong> {scenario==="missing"?"Acceptance.txt is missing.":"Agreement.txt and Invoice.txt disagree on the total."}</p>}
     <h2>Inspect the evidence</h2>
     {sources.map(({name,quote})=><details key={name} style={{borderTop:0,padding:".75rem 0"}}>
      <summary style={{flexWrap:"wrap",alignItems:"baseline",gap:".25rem 1rem",fontSize:"1rem"}}>
@@ -91,7 +97,7 @@ function InvoiceExample(){
       </span>
       <span style={{fontWeight:400,flex:"1 1 26rem"}}>“{quote}”</span>
      </summary>
-     <pre>{sampleFiles[name]}</pre>
+     <pre>{documents[name]}</pre>
     </details>)}
    </div>
    <p className="d-muted">Local example only. No saved work is opened or changed. Nothing is uploaded, approved or sent.</p>
