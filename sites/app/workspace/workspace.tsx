@@ -81,11 +81,11 @@ function InvoiceExample(){
       className={value===amount?"d-primary":""} onClick={()=>setAmount(value)}
       style={{flex:1,flexDirection:"column",gap:0,padding:8}}>
       <strong style={{fontSize:"1.5rem"}}>{label}</strong>
-      <small style={{fontSize:14}}>{scenario==="conflict"&&matches?"Conflicting":matches?"Backed":"Unsupported"}</small>
+      <small style={{fontSize:14}}>{scenario==="conflict"&&matches?"Conflicting":scenario==="missing"&&matches?"Amount backed; delivery evidence missing":matches?"Backed":"Unsupported"}</small>
      </button>)}
     </div>
     <p role="status" aria-atomic="true" className={backed&&!blocked?"d-success":"d-error"}>
-     <strong>{selected.label} {scenario==="conflict"&&backed?"has conflicting evidence.":backed?"is backed.":"is unsupported."}</strong>{" "}
+     <strong>{selected.label} {scenario==="conflict"&&backed?"has conflicting evidence.":scenario==="missing"&&backed?"is backed as an amount; delivery evidence is missing.":backed?"is backed.":"is unsupported."}</strong>{" "}
      {backed?`The total matches ${selected.matches} of 2 billing documents.`:"Neither billing document lists this amount."}
     </p>
     {blocked&&<p className="d-error" role="alert"><strong>Not ready for billing.</strong> {scenario==="missing"?"Acceptance.txt is missing.":"Agreement.txt and Invoice.txt disagree on the total."}</p>}

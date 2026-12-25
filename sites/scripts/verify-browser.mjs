@@ -55,6 +55,12 @@ try{
   assert.match(await result.innerText(),/\$2,400 is backed/);
   await demo.getByLabel("Practice scenario").selectOption("missing");
   assert.match(await demo.getByRole("alert").innerText(),/Acceptance.txt is missing/);
+  assert.match(await result.innerText(),/\$2,400 is backed as an amount; delivery evidence is missing/);
+  assert.equal(await demo.getByRole("button",{name:"$2,400 Amount backed; delivery evidence missing"}).count(),1);
+  await proposed.click();
+  assert.match(await result.innerText(),/\$2,500 is unsupported/);
+  await demo.getByRole("button",{name:"$2,400 Amount backed; delivery evidence missing"}).click();
+  assert.match(await result.innerText(),/delivery evidence is missing/);
   assert.equal(await demo.locator("details").filter({hasText:"Acceptance.txt"}).count(),0);
   await demo.getByLabel("Practice scenario").selectOption("conflict");
   assert.match(await result.innerText(),/conflicting evidence/);
