@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.4
+
+- Compare missing and conflicting invoice evidence in the practice workspace.
+
 ## 2.0.3
 
 Invoice evidence checks now recognize negative amounts with a leading currency code and reject them as support for a positive amount.
